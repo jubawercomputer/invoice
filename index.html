@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Invoice System - Jubawer computer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --bg-light: #f8fafc;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Outfit', sans-serif;
+            color: var(--text-main);
+            background-color: var(--bg-light);
+            line-height: 1.4;
+            padding: 40px 20px;
+        }
+
+        #invoice-container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        .invoice-page {
+            background: white;
+            padding: 40px;
+            box-shadow: var(--shadow);
+            position: relative;
+            width: 100%;
+            min-height: 1120px; /* Approximate A4 height */
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            opacity: 0.05;
+            z-index: 0;
+            pointer-events: none;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .watermark img { width: 100%; height: auto; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .shop-info h1 { font-size: 28px; color: var(--primary); font-weight: 700; }
+        .shop-info p { font-size: 13px; color: var(--text-light); }
+        .logo-container img { max-height: 70px; }
+
+        .billing-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .bill-to, .bill-details { width: 48%; }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 6px;
+            letter-spacing: 0.05em;
+        }
+
+        .info-card {
+            background: var(--bg-light);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .info-card div { margin-bottom: 4px; display: flex; }
+        .info-card label { font-weight: 600; width: 80px; color: var(--text-light); }
+
+        .editable-field {
+            border-bottom: 1px dashed transparent;
+            outline: none;
+            flex: 1;
+        }
+
+        .editable-field:hover, .editable-field:focus {
+            border-bottom-color: var(--accent);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .table-responsive {
+            flex: 1;
+            position: relative;
+            z-index: 1;
+            margin-bottom: 20px;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background: var(--primary); color: white; text-align: left; padding: 10px; font-size: 13px; }
+        td { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; position: relative; }
+
+        .col-sn { width: 40px; text-align: center; }
+        .col-name { width: 40%; }
+        .col-qty { width: 60px; text-align: center; }
+        .col-price { width: 100px; text-align: right; }
+        .col-warranty { width: 100px; text-align: center; }
+        .col-total { width: 110px; text-align: right; font-weight: 600; }
+
+        .suggestions-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: white;
+            border: 1px solid var(--border);
+            z-index: 100;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .suggestion-item { padding: 8px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 12px; }
+        .suggestion-item:hover { background: var(--bg-light); color: var(--accent); }
+
+        .invoice-totals {
+            margin-left: auto;
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .total-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+        .total-row.grand-total {
+            background: var(--primary);
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .terms-section { margin-top: 10px; position: relative; z-index: 1; }
+        .terms-box { font-size: 12px; color: var(--text-light); border: 1px solid var(--border); padding: 8px; border-radius: 6px; }
+
+        .signature-area { margin-top: 30px; display: flex; justify-content: space-between; position: relative; z-index: 1; }
+        .sig-block { text-align: center; width: 140px; }
+        .sig-line { border-top: 1px solid var(--primary); margin-bottom: 5px; }
+        .sig-block p { font-size: 12px; font-weight: 600; }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            padding: 15px 30px;
+            border-radius: 50px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .btn-add { background: var(--accent); color: white; }
+        .btn-manage { background: var(--success); color: white; }
+        .btn-print { background: var(--primary); color: white; }
+        .btn:hover { transform: scale(1.05); }
+
+        .page-counter {
+            position: absolute;
+            bottom: 15px;
+            right: 40px;
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .row-actions {
+            position: absolute;
+            right: -40px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+        }
+
+        tr:hover .row-actions { display: block; }
+        .delete-row { color: var(--danger); cursor: pointer; font-size: 16px; }
+
+        @media print {
+            @page { margin: 0; size: A4; }
+            body { background: white; padding: 0; }
+            .controls { display: none !important; }
+            .invoice-page { 
+                margin: 0; 
+                box-shadow: none; 
+                page-break-after: always; 
+                min-height: 297mm; /* Exact A4 height */
+            }
+            .watermark { position: fixed; opacity: 0.08 !important; }
+        }
+    </style>
+</head>
+<body onload="initInvoice()">
+    
+    <div id="invoice-container">
+        <!-- Pages will be rendered here -->
+    </div>
+
+    <div class="controls no-print">
+        <button class="btn btn-add" onclick="addNewItem()">+ Add Item</button>
+        <a href="inventory.html" class="btn btn-manage">📦 Manage Inventory</a>
+        <button class="btn btn-print" onclick="toggleShopEdit()" id="edit-shop-btn" style="background: #64748b;">⚙️ Edit Shop Info</button>
+        <button class="btn btn-print" onclick="window.print()">🖨️ Print Invoice</button>
+    </div>
+
+    <script>
+        let shopData = JSON.parse(localStorage.getItem('invoice_shop_data')) || {
+            name: "Jubawer computer",
+            address: "Kuliarchar, Kishoreganj",
+            phone: "Phone: 01718-728811, 01846-808045",
+            terms: "1. Sold goods are not returnable. 2. Warranty applicable for manufacturing defects only. 3. Original invoice required for warranty claims."
+        };
+        
+        let isEditingShop = false;
+
+        function toggleShopEdit() {
+            isEditingShop = !isEditingShop;
+            const btn = document.getElementById('edit-shop-btn');
+            const editableEls = document.querySelectorAll('.shop-editable');
+            
+            if (isEditingShop) {
+                btn.innerText = "💾 Save Shop Info";
+                btn.style.background = "#10b981";
+                editableEls.forEach(el => {
+                    el.contentEditable = true;
+                    el.style.border = "1px dashed #3b82f6";
+                    el.style.padding = "2px";
+                });
+            } else {
+                saveShopData();
+                btn.innerText = "⚙️ Edit Shop Info";
+                btn.style.background = "#64748b";
+                editableEls.forEach(el => {
+                    el.contentEditable = false;
+                    el.style.border = "none";
+                    el.style.padding = "0";
+                });
+            }
+        }
+
+        function saveShopData() {
+            shopData.name = document.querySelector('.shop-info h1').innerText;
+            shopData.address = document.querySelector('.shop-info p:nth-child(2)').innerText;
+            shopData.phone = document.querySelector('.shop-info p:nth-child(3)').innerText;
+            shopData.terms = document.querySelector('.terms-box').innerText;
+            localStorage.setItem('invoice_shop_data', JSON.stringify(shopData));
+            alert("Shop settings saved successfully!");
+        }
+
+        // loadShopData removed as it's now handled directly in template strings
+
+        let products = JSON.parse(localStorage.getItem('invoice_products')) || [];
+        let invoiceItems = [];
+        let customerData = {
+            name: "",
+            phone: "",
+            address: "",
+            date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
+            invoiceNo: "INV-001",
+            payment: "Cash",
+            discount: 0
+        };
+
+        function initInvoice() {
+            // Initial 8 blank rows
+            for(let i=0; i<8; i++) {
+                invoiceItems.push({ name: "", warranty: "", qty: "", price: "", total: 0 });
+            }
+            renderAll();
+        }
+
+        function renderAll() {
+            const container = document.getElementById('invoice-container');
+            container.innerHTML = "";
+            
+            const itemsPerPage = 9;
+            const totalPages = Math.ceil(invoiceItems.length / itemsPerPage) || 1;
+
+            for (let i = 0; i < totalPages; i++) {
+                const pageItems = invoiceItems.slice(i * itemsPerPage, (i + 1) * itemsPerPage);
+                const isLastPage = (i === totalPages - 1);
+                const pageHtml = createPageHtml(i + 1, totalPages, pageItems, isLastPage);
+                container.appendChild(pageHtml);
+            }
+            calculateTotals();
+        }
+
+        function createPageHtml(pageNo, totalPages, items, isLastPage) {
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'invoice-page';
+            
+            let rowsHtml = "";
+            items.forEach((item, index) => {
+                const globalIndex = (pageNo - 1) * 9 + index;
+                rowsHtml += `
+                    <tr>
+                        <td class="col-sn">${globalIndex + 1}</td>
+                        <td class="col-name">
+                            <div class="editable-field" contenteditable="true" spellcheck="false" autocomplete="off" oninput="updateItem(${globalIndex}, 'name', this.innerText)" onfocus="showSuggestions(this)">${item.name}</div>
+                            <div class="suggestions-list"></div>
+                        </td>
+                        <td class="col-warranty"><div class="editable-field" contenteditable="true" spellcheck="false" autocomplete="off" oninput="updateItem(${globalIndex}, 'warranty', this.innerText)">${item.warranty}</div></td>
+                        <td class="col-qty"><div class="editable-field" contenteditable="true" spellcheck="false" autocomplete="off" oninput="updateItem(${globalIndex}, 'qty', this.innerText)">${item.qty}</div></td>
+                        <td class="col-price"><div class="editable-field" contenteditable="true" spellcheck="false" autocomplete="off" oninput="updateItem(${globalIndex}, 'price', this.innerText)">${item.price}</div></td>
+                        <td class="col-total">${item.total.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                        <div class="row-actions"><span class="delete-row" onclick="deleteItem(${globalIndex})">🗑️</span></div>
+                    </tr>
+                `;
+            });
+
+            pageDiv.innerHTML = `
+                <div class="watermark"><img src="logo.png" alt="WM" onerror="this.style.display='none'"></div>
+                <header>
+                    <div class="shop-info">
+                        <h1 class="shop-editable">${shopData.name}</h1>
+                        <p class="shop-editable">${shopData.address}</p>
+                        <p class="shop-editable">${shopData.phone}</p>
+                    </div>
+                    <div class="logo-container"><img src="logo.png" alt="Logo" onerror="this.style.display='none'"></div>
+                </header>
+
+                <div class="billing-info">
+                    <div class="bill-to">
+                        <div class="section-title">Billing Details (Customer)</div>
+                        <div class="info-card">
+                            <div><label>Name:</label> <span class="editable-field customer-name" contenteditable="true" spellcheck="false" autocomplete="off" oninput="syncCustomer('name', this.innerText)">${customerData.name}</span></div>
+                            <div><label>Phone:</label> <span class="editable-field customer-phone" contenteditable="true" spellcheck="false" autocomplete="off" oninput="syncCustomer('phone', this.innerText)">${customerData.phone}</span></div>
+                            <div><label>Address:</label> <span class="editable-field customer-address" contenteditable="true" spellcheck="false" autocomplete="off" oninput="syncCustomer('address', this.innerText)">${customerData.address}</span></div>
+                        </div>
+                    </div>
+                    <div class="bill-details">
+                        <div class="section-title">Invoice Info</div>
+                        <div class="info-card">
+                            <div><label>Date:</label> <span>${customerData.date}</span></div>
+                            <div><label>Invoice No:</label> <span class="editable-field invoice-no" contenteditable="true" spellcheck="false" autocomplete="off" oninput="syncCustomer('invoiceNo', this.innerText)">${customerData.invoiceNo}</span></div>
+                            <div><label>Payment:</label> <span class="editable-field payment-type" contenteditable="true" spellcheck="false" autocomplete="off" oninput="syncCustomer('payment', this.innerText)">${customerData.payment}</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-sn">S.N.</th>
+                                <th class="col-name">Product Name</th>
+                                <th class="col-warranty">Warranty</th>
+                                <th class="col-qty">Qty</th>
+                                <th class="col-price">Price</th>
+                                <th class="col-total">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+
+                ${isLastPage ? `
+                <div class="invoice-totals">
+                    <div class="total-row"><span>Sub-total:</span> <span id="sub-total">0.00</span></div>
+                    <div class="total-row"><span>Discount:</span> <span class="editable-field" contenteditable="true" spellcheck="false" autocomplete="off" oninput="updateDiscount(this.innerText)">${customerData.discount}</span></div>
+                    <div class="total-row grand-total"><span>Grand Total:</span> <span id="grand-total">0.00</span></div>
+                </div>
+                ` : '<div style="flex:1"></div>'}
+
+                <div class="terms-section">
+                    <div class="section-title">Terms & Conditions</div>
+                    <div class="terms-box shop-editable">${shopData.terms}</div>
+                </div>
+
+                <div class="signature-area">
+                    <div class="sig-block"><div class="sig-line"></div><p>Customer Signature</p></div>
+                    <div class="sig-block"><div class="sig-line"></div><p>Seller Signature</p></div>
+                </div>
+
+                <div class="page-counter">Page ${pageNo} of ${totalPages}</div>
+            `;
+            return pageDiv;
+        }
+
+        function syncCustomer(key, value) {
+            customerData[key] = value;
+            // Map key to correct class for multi-page sync
+            let selector = `.customer-${key}`;
+            if (key === 'invoiceNo') selector = '.invoice-no';
+            if (key === 'payment') selector = '.payment-type';
+
+            document.querySelectorAll(selector).forEach(el => {
+                if (el !== document.activeElement) el.innerText = value;
+            });
+        }
+
+        function updateItem(index, key, value) {
+            invoiceItems[index][key] = value;
+            if (key === 'qty' || key === 'price') {
+                const qty = parseFloat(invoiceItems[index].qty) || 0;
+                const price = parseFloat(invoiceItems[index].price) || 0;
+                invoiceItems[index].total = qty * price;
+                // Update specific row total in DOM to avoid full re-render
+                const rows = document.querySelectorAll('tr');
+                // Header is index 0, so global index + 1 + (number of headers before it)
+                // Actually easier to find by logic
+                renderAll(); // For now re-render, optimize later if needed
+            }
+        }
+
+        function updateDiscount(val) {
+            customerData.discount = parseFloat(val) || 0;
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let subtotal = 0;
+            invoiceItems.forEach(item => subtotal += item.total);
+            const grandTotal = subtotal - customerData.discount;
+            
+            const subEl = document.getElementById('sub-total');
+            const grandEl = document.getElementById('grand-total');
+            
+            if(subEl) subEl.innerText = subtotal.toLocaleString('en-US', {minimumFractionDigits: 2});
+            if(grandEl) grandEl.innerText = grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2});
+        }
+
+        function addNewItem() {
+            invoiceItems.push({ name: "", warranty: "", qty: "", price: "", total: 0 });
+            renderAll();
+        }
+
+        function deleteItem(index) {
+            if (invoiceItems.length > 1) {
+                invoiceItems.splice(index, 1);
+                renderAll();
+            }
+        }
+
+        // Suggestions Logic
+        function showSuggestions(element) {
+            const list = element.nextElementSibling;
+            const query = element.innerText.toLowerCase();
+            list.innerHTML = "";
+            
+            const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+            if (filtered.length > 0) {
+                filtered.forEach(p => {
+                    const item = document.createElement("div");
+                    item.className = "suggestion-item";
+                    item.innerHTML = `${p.name} <span>(TK${p.price})</span>`;
+                    item.onclick = () => {
+                        const rowIdx = parseInt(element.getAttribute('oninput').match(/\d+/)[0]);
+                        invoiceItems[rowIdx].name = p.name;
+                        invoiceItems[rowIdx].warranty = p.warranty;
+                        invoiceItems[rowIdx].price = p.price;
+                        invoiceItems[rowIdx].total = (parseFloat(invoiceItems[rowIdx].qty) || 0) * p.price;
+                        list.style.display = "none";
+                        renderAll();
+                    };
+                    list.appendChild(item);
+                });
+                list.style.display = "block";
+            } else {
+                list.style.display = "none";
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.classList.contains('editable-field')) {
+                document.querySelectorAll('.suggestions-list').forEach(l => l.style.display = 'none');
+            }
+        });
+    </script>
+</body>
+</html>
